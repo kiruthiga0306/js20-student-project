@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Student Feedback & Rating System</title>
+  <style>
+    .star { font-size: 24px; cursor: pointer; color: gray; }
+    .highlight { color: gold; }
+    .error { color: red; }
+    .feedback-card { border: 1px solid #ccc; padding: 10px; margin: 5px; }
+  </style>
+</head>
+<body>
+  <h2>Student Feedback Form</h2>
+  <script> console.log("see the console");</script>
+  <form id="feedbackForm">
+    <input type="text" id="name" placeholder="Student Name"><br>
+    <input type="email" id="email" placeholder="Email"><span id="emailError" class="error"></span><br>
+
+    <label>Course:</label>
+    <select id="course">
+      <option value="">Select Course</option>
+      <option value="JavaScript">JavaScript</option>
+      <option value="Python">Python</option>
+      <option value="Java">Java</option>
+    </select><br><br>
+
+    <label>Rating:</label>
+    <span class="star" data-value="1">&#9733;</span>
+    <span class="star" data-value="2">&#9733;</span>
+    <span class="star" data-value="3">&#9733;</span>
+    <span class="star" data-value="4">&#9733;</span>
+    <span class="star" data-value="5">&#9733;</span>
+    <input type="hidden" id="rating"><br><br>
+
+    <textarea id="comments" placeholder="Enter comments (min 20 chars)" rows="4"></textarea>
+    <p>Characters: <span id="charCount">0</span></p>
+    <button type="submit">Submit Feedback</button>
+  </form>
+  <h3>Submitted Feedback</h3>
+  <div id="feedbackList"></div>
+  <script>
+    const stars = document.querySelectorAll(".star");
+    const ratingInput = document.getElementById("rating");
+    const comments = document.getElementById("comments");
+    const charCount = document.getElementById("charCount");
+    const email = document.getElementById("email");
+    const emailError = document.getElementById("emailError");
+    const form = document.getElementById("feedbackForm");
+    const feedbackList = document.getElementById("feedbackList");
+
+    let fixedRating = 0;
+    stars.forEach(star => {
+      star.addEventListener("mouseover", () => highlight(star.dataset.value));
+      star.addEventListener("mouseout", () => highlight(fixedRating));
+      star.addEventListener("click", () => {
+        fixedRating = star.dataset.value;
+        ratingInput.value = fixedRating;
+      });
+    });
+
+    function highlight(limit) {
+      stars.forEach(star => {
+        star.classList.toggle("highlight", star.dataset.value <= limit);
+      });
+    }
+    comments.addEventListener("keyup", () => {
+      charCount.textContent = comments.value.length;
+    });
+    email.addEventListener("blur", () => {
+      const valid = /\S+@\S+\.\S+/.test(email.value);
+      emailError.textContent = valid ? "" : " Invalid Email";
+    });
+    window.onload = () => {
+      const saved = JSON.parse(localStorage.getItem("feedback")) || [];
+      saved.forEach(fb => displayFeedback(fb));
+    };
+    form.addEventListener("submit", e => {
+      e.preventDefault();
+      const name = document.getElementById("name").value;
+      const course = document.getElementById("course").value;
+      const rating = ratingInput.value;
+      const comment = comments.value;
+
+      if (!name || !email.value || !course || !rating || comment.length < 20) {
+        alert("Please fill all fields correctly!");
+        return;
+      }
+
+      const feedback = { name, email: email.value, course, rating, comment };
+      displayFeedback(feedback);
+      const saved = JSON.parse(localStorage.getItem("feedback")) || [];
+      saved.push(feedback);
+      localStorage.setItem("feedback", JSON.stringify(saved));
+
+      form.reset();
+      fixedRating = 0;
+      highlight(0);
+      charCount.textContent = "0";
+    });
+    function displayFeedback(fb) {
+      const div = document.createElement("div");
+      div.classList.add("feedback-card");
+      div.innerHTML = `
+        <p><b>${fb.name}</b> (${fb.email})</p>
+        <p>Course: ${fb.course}</p>
+        <p>Rating: ${"⭐".repeat(fb.rating)}</p>
+        <p>${fb.comment}</p>
+        <button onclick="deleteFeedback('${fb.email}', this)">Delete</button>
+      `;
+      feedbackList.appendChild(div);
+    }
+    function deleteFeedback(emailId, btn) {
+      let saved = JSON.parse(localStorage.getItem("feedback")) || [];
+      saved = saved.filter(fb => fb.email !== emailId);
+      localStorage.setItem("feedback", JSON.stringify(saved));
+      btn.parentElement.remove();
+    }
+  </script>
+</body>
+</html>
